@@ -1,3 +1,5 @@
+import {mountMindMap} from './mindmap.js';
+let mindmapUI=null,mindmapDirty=false;
 import {defaultLayout} from './layout-data.js?v=layout-1';
 import {mountLayoutTools} from './layout-ui.js?v=layout-1';
 import {visualPageMarkup,mountVisualPage} from './visual-page.js?v=layout-1';
@@ -64,10 +66,11 @@ async function api(path, options = {}) {
   if(!response.ok){if(response.status===401 && path!=='/api/login')showLogin();throw new Error(result.error || 'No se pudo completar esta acción.');}
   return result;
 }
-function showLogin(){ disposeFieldEditors?.();$('#login-view').hidden=false;$('#studio-view').hidden=true;state.drafts.clear();state.mediaDrafts.clear();state.layoutDraft=null;layoutUI?.destroy();layoutUI=null;visualUI?.destroy();visualUI=null;workspace.reset();journalUI.reset();socialLinksUI.reset();state.profile={};state.texts=[];state.media=[];studioLogoKey='';studioLogoVersion++;$('#password').value='';syncPublishedLogo(); }
+function showLogin(){mindmapUI?.destroy();mindmapUI=null;mindmapDirty=false; disposeFieldEditors?.();$('#login-view').hidden=false;$('#studio-view').hidden=true;state.drafts.clear();state.mediaDrafts.clear();state.layoutDraft=null;layoutUI?.destroy();layoutUI=null;visualUI?.destroy();visualUI=null;workspace.reset();journalUI.reset();socialLinksUI.reset();state.profile={};state.texts=[];state.media=[];studioLogoKey='';studioLogoVersion++;$('#password').value='';syncPublishedLogo(); }
 function nav(){
   const links=[{id:'overview',name:'Vista general',icon:'home'},{id:'visual',name:'Editar mi página',icon:'hero'},...sections.map(s=>({...s,icon:s.id})),...journalDefinitions.map(d=>({id:'journal-'+d.id,name:d.labels.es,icon:'media'})),{id:'social-links',name:'Enlaces de redes',icon:'interface'},{id:'media',name:'Fotos, videos y logo',icon:'media'},{id:'account',name:'Mi cuenta',icon:'interface'}];
   $('#main-nav').innerHTML=links.map(s=>`${s.id==='media'?'<div class="nav-separator"></div>':''}<a class="nav-item ${state.route===s.id?'active':''}" href="#${s.id}" ${state.route===s.id?'aria-current="page"':''}>${icon(s.icon)}<span>${s.name}</span>${(['overview','account','social-links'].includes(s.id)||s.id.startsWith('journal-'))?'':`<small class="nav-count">${s.id==='visual'?state.texts.length:s.id==='media'?state.media.filter(row=>row.status==='published').length:state.texts.filter(row=>row.section===s.id).length}</small>`}</a>`).join('');
+  $('#main-nav').insertAdjacentHTML('beforeend','<a class="nav-item" href="#mindmap">Mapa mental · Temas</a>');
   $('#main-nav').insertAdjacentHTML('beforeend','<div class="nav-separator"></div><div class="nav-heading suite-nav-heading">DALE VIDA AL STUDIO</div>'+workspaceSections.map(s=>`<a class="nav-item ${state.route===s.id?'active':''}" href="#${s.id}" ${state.route===s.id?'aria-current="page"':''}><span class="nav-glyph" aria-hidden="true">${s.glyph}</span><span>${s.name}</span></a>`).join(''));
 }
 function pageHeading(eyebrow,title,description,actions=''){
@@ -89,7 +92,7 @@ function currentRows(){return state.route==='visual'?state.texts:state.texts.fil
 function values(row){return {...row,...state.drafts.get(row.id)};}
 function mediaOf(placement){return state.mediaDrafts.get(placement)||state.media.find(row=>row.placement===placement);}
 function currentPlacements(){return ['visual','media'].includes(state.route)?Object.keys(placementLabels):({hero:['hero'],studio:['studio'],services:['graphic','digital'],footer:['logo'],interface:['logo']}[state.route]||[]);}
-function allDirty(){return state.drafts.size+state.mediaDrafts.size+(journalUI.hasUnsaved()?1:0)+(socialLinksUI.hasUnsaved()?1:0)+(state.layoutDraft?1:0);}
+function allDirty(){return (mindmapDirty?1:0)+state.drafts.size+state.mediaDrafts.size+(journalUI.hasUnsaved()?1:0)+(socialLinksUI.hasUnsaved()?1:0)+(state.layoutDraft?1:0);}
 function mediaInput(row){return {placement:row.placement,image:row.image.id,status:row.status||'published',fit:row.fit||(row.placement==='logo'?'contain':'cover'),position:row.position||'50% 50%',...(row.placement==='logo'?{logo_size:logoSize(row.logo_size)}:{}),...Object.fromEntries(Object.keys(languages).map(lang=>['alt_'+lang,mediaAlt(row.placement,lang,row['alt_'+lang])]))};}
 function recordMediaDraft(placement,fields){
  const original=state.media.find(row=>row.placement===placement),row={placement,status:'published',...mediaOf(placement),...fields};
@@ -139,8 +142,10 @@ async function changePassword(event){
  finally{button.disabled=false;button.textContent='Guardar nueva contraseña';}
 }
 function render(){
+  mindmapUI?.destroy();mindmapUI=null;
   syncStudioLogo();journalUI.unmount();socialLinksUI.unmount();
-  disposeFieldEditors?.();layoutUI?.destroy();layoutUI=null;visualUI?.destroy();visualUI=null;nav();$('#breadcrumb').textContent=state.route==='social-links'?'Enlaces de redes':state.route==='account'?'Mi cuenta':state.route==='visual'?'Editar mi página':state.route==='overview'?'Vista general':state.route==='media'?'Fotos, videos y logo':(sections.find(s=>s.id===state.route)||workspaceSections.find(s=>s.id===state.route))?.name||journalDefinitions.find(d=>'journal-'+d.id===state.route)?.labels.es;
+  disposeFieldEditors?.();layoutUI?.destroy();layoutUI=null;visualUI?.destroy();visualUI=null;nav();$('#breadcrumb').textContent=state.route==='mindmap'?'Mapa mental · Temas':state.route==='social-links'?'Enlaces de redes':state.route==='account'?'Mi cuenta':state.route==='visual'?'Editar mi página':state.route==='overview'?'Vista general':state.route==='media'?'Fotos, videos y logo':(sections.find(s=>s.id===state.route)||workspaceSections.find(s=>s.id===state.route))?.name||journalDefinitions.find(d=>'journal-'+d.id===state.route)?.labels.es;
+  if(state.route==='mindmap'){$('#content').innerHTML='<div id="mindmap-host"></div>';mindmapUI=mountMindMap($('#mindmap-host'),{brand:'Temas de EON NOVA',topics:['Motion Lab','Proyectos y servicios','Redes y newsletter'],authors:['EON NOVA Studios'],transport:(path,body,method)=>api('/api/editorial/'+path,{method:method||(body===undefined?'GET':'POST'),...(body===undefined?{}:{body:JSON.stringify(body)})}),onDirty:value=>{mindmapDirty=value;},editorLinks:[{label:'Journal del sitio',href:'#journal-blog'},{label:'Redes sociales',href:'#social'},{label:'Mailing',href:'#campaigns'}]});return;}
   if(state.route==='social-links'){socialLinksUI.open();return;}
   if(state.route.startsWith('journal-')){journalUI.open(state.route);return;}
   if(workspaceSections.some(s=>s.id===state.route)){workspace.open(state.route);return;}
@@ -204,7 +209,8 @@ async function load(){
   $('#login-view').hidden=true;$('#studio-view').hidden=false;route();
 }
 function route(){
-  const hash=location.hash.slice(1),allowed=['overview','visual','media','account','social-links',...sections.map(s=>s.id),...workspaceSections.map(s=>s.id),...journalDefinitions.map(d=>'journal-'+d.id)];state.route=allowed.includes(hash)?hash:'overview';state.filter='';closeMenu();render();
+  if(state.route==='mindmap'&&mindmapDirty&&!confirm('¿Salir sin guardar el mapa?')){history.replaceState(null,'','#mindmap');return;}mindmapDirty=false;
+  const hash=location.hash.slice(1),allowed=['mindmap','overview','visual','media','account','social-links',...sections.map(s=>s.id),...workspaceSections.map(s=>s.id),...journalDefinitions.map(d=>'journal-'+d.id)];state.route=allowed.includes(hash)?hash:'overview';state.filter='';closeMenu();render();
 }
 function openMenu(){ $('#sidebar').classList.add('open');$('#sidebar-shade').hidden=false;$('#menu-toggle').setAttribute('aria-expanded','true'); }
 function closeMenu(){ $('#sidebar').classList.remove('open');$('#sidebar-shade').hidden=true;$('#menu-toggle').setAttribute('aria-expanded','false'); }

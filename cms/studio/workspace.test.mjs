@@ -34,7 +34,7 @@ function fixture(options={}){
   const output={};const res={removeHeader(key){output.removed=key;},setHeader(key,value){output[key]=value;},writeHead(status,headers){output.status=status;output.headers=headers;},end(value){output.html=value;}};
   await workspace.handle({path:path.split('?')[0],url:new URL(path,'https://studio.example'),req:{method},res,s:{access:'directus-user-token'},jsonBody:async()=>input,send:(_res,data,status=200)=>Object.assign(output,{data,status})});return output;
  }
- return {invoke,calls,cmsCalls};
+ return {invoke,calls,cmsCalls,editorial:(path,method='GET',data)=>workspace.editorial({access:'directus-user-token'},path,method,data)};
 }
 
 test('workspace delegation fixes the EON tenant, resolves the current owner and never returns connector credentials',async()=>{
@@ -82,4 +82,12 @@ test('social media leases expire, reject changes and do not authorize another fi
  const link=new URL('https://studio.example/social-media/'+id);for(const[k,v]of Object.entries({nbf,exp,v:version,sig:mediaSignature(secret,id,nbf,exp,version)}))link.searchParams.set(k,String(v));
  assert.equal(verifyMediaLease(secret,link,now).id,id);
  assert.throws(()=>verifyMediaLease(secret,link,now+5*3600000));link.searchParams.set('v','x'.repeat(43));assert.throws(()=>verifyMediaLease(secret,link,now));
+});
+
+test('editorial maps stay bound to the freshly verified EON owner and tenant',async()=>{
+ const f=fixture();await f.editorial('maps');await f.editorial('drafts/prepare','POST',{id,title:'Idea'});
+ const calls=f.calls.filter(c=>c.path.startsWith('/editorial/'));assert.equal(calls.length,2);assert(calls.every(c=>c.headers.Authorization==='Bearer private-eon-connector-token'));assert.equal(calls[0].path,'/editorial/maps');
+ await assert.rejects(f.editorial('../users'),e=>e.status===404);
+ const foreign=fixture({wrongTenant:true});await assert.rejects(foreign.editorial('maps'),e=>e.status===403);assert(!foreign.calls.some(c=>c.path.startsWith('/editorial/')));
+ const outsider=fixture({otherOwner:true});await assert.rejects(outsider.editorial('maps'),e=>e.status===403);assert.equal(outsider.calls.length,0);
 });

@@ -150,3 +150,11 @@ Dans **Editar mi página**, ouvrir **Mover secciones y ajustar espacios**. Faire
 Le résultat apparaît dans le vrai aperçu. **Guardar cambios** enregistre l’ordre et les espaces ; **Publicar mi sitio** les applique aux trois langues. Les changements non enregistrés sont conservés pendant la navigation et empêchent une publication prématurée. **Restaurar distribución original** prépare une remise à zéro qui reste à enregistrer.
 
 La migration additive `cms/upgrade-layout.mjs` crée `page_layout/home` et accorde la lecture à Website build, la lecture/modification à EON Studio editor. La configuration est validée côté serveur (permutations complètes, identifiants fixes, espaces bornés). Le build charge un instantané `.cms/layout.json`, réordonne le HTML avant publication et ne dépend pas de JavaScript pour sa mise en page.
+
+## Mapa mental · Temas
+
+Le menu ouvre le moteur O7 commun, avec les thèmes initiaux propres au client. Créer des idées et sous-thèmes, déplacer les bulles, relier deux idées, dessiner, annoter et sauvegarder une ou plusieurs cartes. **Guardar mapa** conserve la carte pour le même espace client. Une révision périmée est refusée et **Guardar copia** permet de conserver un travail concurrent.
+
+Les idées préparent des brouillons éditoriaux privés, distincts du journal et des campagnes publiques. Le bouton de copie et le téléchargement Markdown permettent de poursuivre dans les éditeurs de contenu, mailing ou réseaux sociaux proposés. Les brouillons retravaillés sont conservés lors de la réouverture depuis une idée. Aucun envoi, facturation ou publication n’est déclenché par cette bibliothèque.
+
+La passerelle `/api/editorial/…` réutilise l’identité O7 déjà liée au Studio, après une nouvelle vérification du propriétaire ou de l’identité déléguée. Le navigateur ne peut pas choisir le tenant. Le stockage est dans la table additive `EditorialDocument` de l’API O7 ; ce module ne crée aucune collection CMS publique. Activer d’abord cette migration et l’API O7. Le moteur et ses instructions de reconstruction se trouvent dans `mindmap-source/`.

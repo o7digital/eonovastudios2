@@ -119,5 +119,5 @@ export function createWorkspace({cms,crm,tenant,serviceEmail,servicePassword,own
   const query=new URLSearchParams();if(get)for(const key of ['month','cursor'])if(url.searchParams.has(key))query.set(key,url.searchParams.get(key));
   send(res,await request(route+(query.size?'?'+query:''),token,req.method,input));return true;
  }
- return {handle,ready};
+ return {handle,ready,editorial:async(s,suffix,method,input)=>{if(!/^(maps(?:\/delete)?|drafts(?:\/(?:prepare|delete))?)$/.test(suffix))fail(404,'Operación no disponible.');return request('/editorial/'+suffix,await identity(s),method,input);}};
 }
