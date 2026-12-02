@@ -33,9 +33,10 @@ export function createWorkspace({cms,crm,tenant,serviceEmail,servicePassword,own
   if(!r.ok){const message=Array.isArray(value?.message)?value.message.join(' · '):value?.message;fail([400,401,403,404,409,422,429,503].includes(r.status)?r.status:502,typeof message==='string'&&message.length<1800?message:'O7 no puede completar esta acción. Tu contenido guardado se conserva.');}
   return value;
  }
- async function identity(s){
+ async function identity(s,editorial=false){
   const profile=await cms('/users/me?fields=id,email',s.access);
-  if(!ownerEmail||profile.email?.toLowerCase()!==ownerEmail.toLowerCase())fail(403,'Las comunicaciones y los contactos están reservados al propietario del Studio.');
+  if(editorial){const rights=await cms('/permissions/me',s.access);if(!['full','partial',true].includes(rights?.site_texts?.update?.access))fail(403,'Tu cuenta no tiene permiso para editar el mapa mental.');}
+  else if(!ownerEmail||profile.email?.toLowerCase()!==ownerEmail.toLowerCase())fail(403,'Las comunicaciones y los contactos están reservados al propietario del Studio.');
   if(!ready())fail(503,'La conexión de tu espacio O7 se está configurando.');
   if(!cached||cached.until<Date.now()){
    const result=await request('/auth/login',null,'POST',{email:serviceEmail,password:servicePassword});
@@ -119,5 +120,5 @@ export function createWorkspace({cms,crm,tenant,serviceEmail,servicePassword,own
   const query=new URLSearchParams();if(get)for(const key of ['month','cursor'])if(url.searchParams.has(key))query.set(key,url.searchParams.get(key));
   send(res,await request(route+(query.size?'?'+query:''),token,req.method,input));return true;
  }
- return {handle,ready,editorial:async(s,suffix,method,input)=>{if(!/^(access|maps(?:\/delete)?|drafts(?:\/(?:prepare|delete))?)$/.test(suffix))fail(404,'Operación no disponible.');return request('/editorial/'+suffix,await identity(s),method,input);}};
+ return {handle,ready,editorial:async(s,suffix,method,input)=>{if(!/^(access|maps(?:\/delete)?|drafts(?:\/(?:prepare|delete))?)$/.test(suffix))fail(404,'Operación no disponible.');return request('/editorial/'+suffix,await identity(s,true),method,input);}};
 }

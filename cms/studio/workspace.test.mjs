@@ -9,6 +9,7 @@ function fixture(options={}){
  const calls=[],cmsCalls=[];
  const cms=async(path,token,method='GET',body)=>{
   cmsCalls.push({path,token,method,body});
+  if(path==='/permissions/me')return {site_texts:{update:{access:options.readonly?'none':'full'}}};
   if(path.startsWith('/users/me'))return {id,email:options.otherOwner?'other@example.test':'owner@example.test'};
   if(path.startsWith('/items/studio_events')){
    if(method==='POST'||method==='PATCH')return {id,...body};
@@ -84,11 +85,12 @@ test('social media leases expire, reject changes and do not authorize another fi
  assert.throws(()=>verifyMediaLease(secret,link,now+5*3600000));link.searchParams.set('v','x'.repeat(43));assert.throws(()=>verifyMediaLease(secret,link,now));
 });
 
-test('editorial maps stay bound to the freshly verified EON owner and tenant',async()=>{
+test('editorial maps require EON editing permission and the fixed tenant',async()=>{
  const f=fixture();await f.editorial('access');await f.editorial('maps');await f.editorial('drafts/prepare','POST',{id,title:'Idea'});
  const calls=f.calls.filter(c=>c.path.startsWith('/editorial/'));assert.equal(calls.length,3);assert(calls.every(c=>c.headers.Authorization==='Bearer private-eon-connector-token'));assert.equal(calls[0].path,'/editorial/access');
  await assert.rejects(f.editorial('administration'),e=>e.status===404);
  await assert.rejects(f.editorial('../users'),e=>e.status===404);
  const foreign=fixture({wrongTenant:true});await assert.rejects(foreign.editorial('maps'),e=>e.status===403);assert(!foreign.calls.some(c=>c.path.startsWith('/editorial/')));
- const outsider=fixture({otherOwner:true});await assert.rejects(outsider.editorial('maps'),e=>e.status===403);assert.equal(outsider.calls.length,0);
+ const editor=fixture({otherOwner:true});await editor.editorial('maps');assert(editor.calls.some(c=>c.path==='/editorial/maps'));
+ const readonly=fixture({readonly:true});await assert.rejects(readonly.editorial('maps'),e=>e.status===403);assert.equal(readonly.calls.length,0);
 });

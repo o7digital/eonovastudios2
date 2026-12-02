@@ -158,3 +158,11 @@ Le menu ouvre le moteur O7 commun, avec les thèmes initiaux propres au client. 
 Les idées préparent des brouillons éditoriaux privés, distincts du journal et des campagnes publiques. Le bouton de copie et le téléchargement Markdown permettent de poursuivre dans les éditeurs de contenu, mailing ou réseaux sociaux proposés. Les brouillons retravaillés sont conservés lors de la réouverture depuis une idée. Aucun envoi, facturation ou publication n’est déclenché par cette bibliothèque.
 
 La passerelle `/api/editorial/…` réutilise l’identité O7 déjà liée au Studio, après une nouvelle vérification du propriétaire ou de l’identité déléguée. Le navigateur ne peut pas choisir le tenant. Le stockage est dans la table additive `EditorialDocument` de l’API O7 ; ce module ne crée aucune collection CMS publique. Activer d’abord cette migration et l’API O7. Le moteur et ses instructions de reconstruction se trouvent dans `mindmap-source/`.
+
+### Accès au mapa mental
+
+La carte mentale est incluse pour EON et accessible aux comptes Studio autorisés
+à modifier `site_texts` (droits full/partial). Les comptes de lecture seuls restent
+bloqués. L'accès éditorial ne délègue ni les contacts, ni les communications, ni
+la facturation : ces modules conservent leur contrôle propriétaire. Le tenant
+EON reste fixé côté serveur et l'API vérifie son autorisation incluse/payée.
