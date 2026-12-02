@@ -11,3 +11,7 @@ Les brouillons éditoriaux sont privés et distincts des campagnes, journaux et 
 `npm ci`, `npm run check`, puis `npm run build` dans ce dossier. React et ReactDOM sont inclus dans le bundle de production ; leurs notices de licence sont conservées à la fin de `public/mindmap.js`. Le serveur ne charge aucune dépendance React.
 
 Test : `PLAYWRIGHT_MODULE=/chemin/playwright/index.mjs node browser-check.mjs` (Firefox, données simulées isolées). Les tests d’isolation du tenant et de révision se trouvent aussi dans `api/src/editorial`.
+
+## Option payante
+
+Le widget vérifie `GET /api/editorial/access` avant de monter l'éditeur. Sans autorisation, il montre l'option payante et un lien pour demander le tarif. Le proxy Studio ne transmet aucune route d'administration des accès. Chaque lecture et écriture reste également vérifiée dans l'API. EON est inclus ; Nathalie reste verrouillée jusqu'au paiement confirmé.

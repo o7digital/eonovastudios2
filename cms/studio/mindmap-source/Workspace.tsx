@@ -1,8 +1,12 @@
 import {useEffect,useRef,useState} from 'react';
 import Editor,{type DraftInput,type Transport} from './Editor';
-export type WorkspaceOptions={transport:Transport;brand:string;topics:string[];authors:string[];onDirty?:(dirty:boolean)=>void;editorLinks?:{label:string;href:string}[]};
+import AccessGate from './AccessGate';
+export type WorkspaceOptions={transport:Transport;brand:string;language?:string;manageHref?:string;topics:string[];authors:string[];onDirty?:(dirty:boolean)=>void;editorLinks?:{label:string;href:string}[]};
 type Draft=DraftInput&{revision:number};
 export default function Workspace(options:WorkspaceOptions){
+ return <AccessGate transport={options.transport} brand={options.brand} language={options.language} manageHref={options.manageHref}><EditorWorkspace {...options}/></AccessGate>;
+}
+function EditorWorkspace(options:WorkspaceOptions){
  const [view,setView]=useState<'map'|'drafts'>('map'),[drafts,setDrafts]=useState<Draft[]>([]),[draft,setDraft]=useState<Draft|null>(null),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const dirty=useRef(false);
  const mark=(value:boolean)=>{dirty.current=value;options.onDirty?.(value);};

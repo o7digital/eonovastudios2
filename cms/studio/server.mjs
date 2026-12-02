@@ -171,8 +171,8 @@ export function createStudioServer(options = {}) {
         setSession(res, null); return send(res, { ok: true });
       }
       const s = await authenticated(req, res);
-      const editorial=path.match(/^\/api\/editorial\/(maps(?:\/delete)?|drafts(?:\/(?:prepare|delete))?)$/);
-      if(editorial){if(!((req.method==='GET'&&['maps','drafts'].includes(editorial[1]))||req.method==='POST'))throw new ApiError(405,'Método no permitido.');return send(res,await workspace.editorial(s,editorial[1],req.method,req.method==='GET'?undefined:await jsonBody(req,600000)));}
+      const editorial=path.match(/^\/api\/editorial\/(access|maps(?:\/delete)?|drafts(?:\/(?:prepare|delete))?)$/);
+      if(editorial){if(!((req.method==='GET'&&['access','maps','drafts'].includes(editorial[1]))||(req.method==='POST'&&editorial[1]!=='access')))throw new ApiError(405,'Método no permitido.');return send(res,await workspace.editorial(s,editorial[1],req.method,req.method==='GET'?undefined:await jsonBody(req,600000)));}
 
       if (path === '/api/account/password' && req.method === 'POST') {
         if (!config.accountToken) throw new ApiError(503,'El cambio de contraseña no está configurado.');

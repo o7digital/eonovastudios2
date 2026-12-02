@@ -3,12 +3,14 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const {firefox}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
-const maps=new Map(),drafts=new Map();
+const maps=new Map(),drafts=new Map();let enabled=true;let documentReads=0;
 const html=`<!doctype html><html><head><link rel="stylesheet" href="/mindmap.css"></head><body><main id="map"></main><script type="module">import {mountMindMap} from '/mindmap.js';mountMindMap(document.querySelector('#map'),{brand:'Temas QA',topics:['Proyectos','Publicaciones','Ideas'],authors:['Equipo QA'],transport:async(path,body,method)=>{const r=await fetch('/editorial/'+path,{method:method||(body===undefined?'GET':'POST'),headers:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});const data=await r.json();if(!r.ok)throw new Error(data.error);return data;}});</script></body></html>`;
 const server=createServer(async(req,res)=>{try{
  if(req.url==='/'){res.setHeader('Content-Type','text/html');return res.end(html);}
  if(['/mindmap.js','/mindmap.css'].includes(req.url)){res.setHeader('Content-Type',req.url.endsWith('.js')?'text/javascript':'text/css');return res.end(await readFile(new URL('../public'+req.url,import.meta.url)));}
  const route=req.url.replace('/editorial/',''),store=route.startsWith('maps')?maps:drafts;res.setHeader('Content-Type','application/json');
+ if(route==='access')return res.end(JSON.stringify({enabled,contactEmail:'sales@example.test',canManage:false}));
+ if(req.method==='GET')documentReads++;
  if(req.method==='GET')return res.end(JSON.stringify({[route]:[...store.values()]}));
  const chunks=[];for await(const c of req)chunks.push(c);const body=JSON.parse(Buffer.concat(chunks));const old=store.get(body.id);
  if(route.endsWith('/prepare')&&old)return res.end(JSON.stringify(old));
@@ -33,5 +35,7 @@ try{
  await page.getByRole('button',{name:'← Mapa mental',exact:true}).click();await node.click();await page.getByRole('button',{name:'Abrir borrador de contenido',exact:true}).click();assert.equal(await page.getByLabel('Contenido del borrador',{exact:true}).inputValue(),'Texto revisado por el equipo.');assert.equal(drafts.size,1);
  await page.getByRole('button',{name:'← Mapa mental',exact:true}).click();await node.click();await page.getByRole('button',{name:'Crear borrador para redes',exact:true}).click();await page.getByRole('heading',{name:'Borradores editoriales',exact:true}).waitFor();assert.equal(drafts.size,2);assert([...drafts.values()].some(d=>d.kind==='social'));
  await page.getByRole('button',{name:'← Mapa mental',exact:true}).click();await page.locator('.mindmap-node').first().waitFor();await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:'/tmp/o7-mindmap-shared-mobile.png',fullPage:true});assert.deepEqual(errors,[]);
+ enabled=false;const before=documentReads;await page.reload();await page.getByText('Opción de pago',{exact:true}).waitFor();assert.equal(await page.locator('.mindmap-canvas').count(),0);assert.equal(documentReads,before);assert.equal(await page.getByRole('link',{name:'Solicitar activación'}).getAttribute('href'),'mailto:sales@example.test?subject=Activaci%C3%B3n%20del%20mapa%20mental%20%C2%B7%20Temas%20QA');
+ enabled=true;await page.getByRole('button',{name:'Comprobar activación'}).click();await page.locator('.mindmap-node').first().waitFor();assert(documentReads>before);assert.deepEqual(errors,[]);
  console.log('Shared editor Firefox: drag, connect, drawing, persistence, separate drafts, retry without duplicates, preserved edits and mobile pass.');
 }finally{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));}

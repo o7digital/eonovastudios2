@@ -85,8 +85,9 @@ test('social media leases expire, reject changes and do not authorize another fi
 });
 
 test('editorial maps stay bound to the freshly verified EON owner and tenant',async()=>{
- const f=fixture();await f.editorial('maps');await f.editorial('drafts/prepare','POST',{id,title:'Idea'});
- const calls=f.calls.filter(c=>c.path.startsWith('/editorial/'));assert.equal(calls.length,2);assert(calls.every(c=>c.headers.Authorization==='Bearer private-eon-connector-token'));assert.equal(calls[0].path,'/editorial/maps');
+ const f=fixture();await f.editorial('access');await f.editorial('maps');await f.editorial('drafts/prepare','POST',{id,title:'Idea'});
+ const calls=f.calls.filter(c=>c.path.startsWith('/editorial/'));assert.equal(calls.length,3);assert(calls.every(c=>c.headers.Authorization==='Bearer private-eon-connector-token'));assert.equal(calls[0].path,'/editorial/access');
+ await assert.rejects(f.editorial('administration'),e=>e.status===404);
  await assert.rejects(f.editorial('../users'),e=>e.status===404);
  const foreign=fixture({wrongTenant:true});await assert.rejects(foreign.editorial('maps'),e=>e.status===403);assert(!foreign.calls.some(c=>c.path.startsWith('/editorial/')));
  const outsider=fixture({otherOwner:true});await assert.rejects(outsider.editorial('maps'),e=>e.status===403);assert.equal(outsider.calls.length,0);
