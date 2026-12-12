@@ -10,9 +10,9 @@ import fr from '../content/privacy/fr.html?raw';
 
 const {lang = 'es'} = Astro.props as {lang?: Language};
 const copy = {
- es: {title: "Aviso Legal y Política de Privacidad", back: "Volver al estudio", content: es},
- en: {title: "Legal Notice & Privacy Policy", back: "Back to the studio", content: en},
- fr: {title: "Mentions legales et politique de confidentialite", back: "Retour au studio", content: fr},
+ es: {title: "Aviso legal y política de privacidad", back: "Volver al estudio", content: es},
+ en: {title: "Legal notice and privacy policy", back: "Back to the studio", content: en},
+ fr: {title: "Mentions légales et politique de confidentialité", back: "Retour au studio", content: fr},
 }[lang];
 ---
 <Layout lang={lang} legal={true} pageTitle={copy.title}>
