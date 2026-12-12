@@ -5,6 +5,7 @@ import {pageSeo, isIndexable, schemaJson} from '../lib/seo.mjs';
 import {getCms} from '../lib/cms.mjs';
 import {logoCss,logoStyle} from '../../cms/studio/public/logo.js';
 import OliviaAI from '../components/OliviaAI.astro';
+import AnalyticsConsent from '../components/AnalyticsConsent.astro';
 import '@fontsource-variable/dm-sans';
 import '@fontsource-variable/space-grotesk';
 const {lang = 'es', legal = false, home = false, pageTitle,path,description} = Astro.props;
@@ -42,5 +43,10 @@ const production = isIndexable();
 <meta name="twitter:image:alt" content={seo.imageAlt} />
 <script type="application/ld+json" set:html={schemaJson(seo.schema)} />
 </head>
-<body class={home?'home-page':undefined}><slot /><Localized lang={lang}><OliviaAI lang={lang} /></Localized><script>if (document.querySelector('#lab-canvas')) import('../scripts/studio.js');</script></body>
+<body class={home?'home-page':undefined}>
+ <slot />
+ <Localized lang={lang}><OliviaAI lang={lang} /></Localized>
+ {process.env.VERCEL_ENV === 'production' && <AnalyticsConsent lang={lang} />}
+ <script>if (document.querySelector('#lab-canvas')) import('../scripts/studio.js');</script>
+</body>
 </html>

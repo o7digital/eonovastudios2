@@ -1,0 +1,171 @@
+---
+import {privacy, type Language} from '../i18n';
+
+const {lang} = Astro.props as {lang: Language};
+const copy = {
+ es: {
+  title: 'Cookies de analítica',
+  description: 'Con tu permiso, usamos Google Analytics para entender cómo se usa el sitio.',
+  details: 'Política de privacidad',
+  accept: 'Aceptar',
+  decline: 'Rechazar',
+ },
+ en: {
+  title: 'Analytics cookies',
+  description: 'With your permission, we use Google Analytics to understand how visitors use the site.',
+  details: 'Privacy policy',
+  accept: 'Accept',
+  decline: 'Decline',
+ },
+ fr: {
+  title: 'Cookies de mesure d’audience',
+  description: 'Avec votre accord, nous utilisons Google Analytics pour comprendre comment le site est utilisé.',
+  details: 'Politique de confidentialité',
+  accept: 'Accepter',
+  decline: 'Refuser',
+ },
+}[lang];
+---
+
+<section id="analytics-consent" aria-labelledby="analytics-consent-title" hidden>
+ <h2 id="analytics-consent-title" tabindex="-1">{copy.title}</h2>
+ <p>{copy.description} <a href={privacy(lang) + '#cookies'}>{copy.details}</a></p>
+ <div class="analytics-actions">
+  <button type="button" data-analytics-choice="declined">{copy.decline}</button>
+  <button type="button" data-analytics-choice="accepted">{copy.accept}</button>
+ </div>
+</section>
+
+<script>
+ type Choice = 'accepted' | 'declined';
+ const storageKey = 'eon-analytics-consent';
+ const choiceLifetime = 180 * 24 * 60 * 60 * 1000;
+ const measurementId = 'G-05KDMTV095';
+ const disableKey = `ga-disable-${measurementId}` as const;
+ const google = window as Window & {
+  dataLayer?: unknown[];
+  [disableKey]?: boolean;
+ };
+ const denied = {
+  analytics_storage: 'denied',
+  ad_storage: 'denied',
+  ad_user_data: 'denied',
+  ad_personalization: 'denied',
+ };
+
+ const banner = document.querySelector<HTMLElement>('#analytics-consent');
+ const settings = document.querySelector<HTMLButtonElement>('[data-cookie-settings]');
+ let tagStarted = false;
+
+ function savedChoice(): Choice | null {
+  try {
+   const saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
+   if (saved?.expires > Date.now() && (saved.choice === 'accepted' || saved.choice === 'declined')) {
+    return saved.choice;
+   }
+  } catch {
+   // Storage can be unavailable in the visitor's browser.
+  }
+  return null;
+ }
+
+ function startAnalytics() {
+  if (tagStarted) return;
+  tagStarted = true;
+  google[disableKey] = false;
+  const dataLayer = google.dataLayer ??= [];
+  function gtag(_command: 'consent', _action: 'default' | 'update', _consent: Record<string, string>) {
+   dataLayer.push(arguments);
+  }
+
+  gtag('consent', 'default', denied);
+  gtag('consent', 'update', {...denied, analytics_storage: 'granted'});
+  dataLayer.push({'gtm.start': Date.now(), event: 'gtm.js'});
+
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-TFSF4W2N';
+  document.head.append(script);
+ }
+
+ function stopAnalytics() {
+  google[disableKey] = true;
+  for (const name of ['_ga', `_ga_${measurementId.slice(2)}`]) {
+   document.cookie = `${name}=; Max-Age=0; Path=/`;
+   document.cookie = `${name}=; Max-Age=0; Path=/; Domain=eonovastudios.com`;
+  }
+  if (tagStarted) window.location.reload();
+ }
+
+ if (banner && settings) {
+  let openedFromFooter = false;
+  const applySavedChoice = () => {
+   const choice = savedChoice();
+   if (choice === 'accepted') startAnalytics();
+   else if (tagStarted) stopAnalytics();
+   banner.hidden = choice !== null;
+  };
+  settings.hidden = false;
+  settings.addEventListener('click', () => {
+   openedFromFooter = true;
+   banner.hidden = false;
+   banner.querySelector<HTMLElement>('h2')?.focus();
+  });
+  for (const button of banner.querySelectorAll<HTMLButtonElement>('[data-analytics-choice]')) {
+   button.addEventListener('click', () => {
+    const choice = button.dataset.analyticsChoice as Choice;
+    try {
+     localStorage.setItem(storageKey, JSON.stringify({choice, expires: Date.now() + choiceLifetime}));
+    } catch {
+     // The choice still applies on the current page.
+    }
+    if (choice === 'accepted') startAnalytics();
+    else stopAnalytics();
+    banner.hidden = true;
+    if (openedFromFooter) settings.focus();
+    openedFromFooter = false;
+   });
+  }
+  window.addEventListener('storage', event => {
+   if (event.key === storageKey || event.key === null) applySavedChoice();
+  });
+  window.addEventListener('pageshow', event => {
+   if (event.persisted) applySavedChoice();
+  });
+  applySavedChoice();
+ }
+</script>
+
+<style>
+ #analytics-consent {
+  position: fixed;
+  z-index: 900;
+  inset: auto auto 24px 24px;
+  width: min(26rem, calc(100% - 48px));
+  padding: 1.125rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #151c15;
+  color: var(--white);
+  box-shadow: 0 10px 36px #0008;
+ }
+ h2 { margin: 0; font-size: 1.05rem; }
+ p { margin: .5rem 0 1rem; font-size: .875rem; line-height: 1.55; }
+ a { color: var(--orange); text-decoration: underline; text-underline-offset: 3px; }
+ .analytics-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+ button {
+  min-height: 44px;
+  padding: .5rem;
+  border: 1px solid #a7c294;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+ }
+ button:hover { background: #9aee681a; }
+ button:focus-visible, a:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+ @media (max-width: 600px) {
+  #analytics-consent { inset: auto auto 88px 16px; width: min(26rem, calc(100% - 32px)); }
+ }
+</style>
